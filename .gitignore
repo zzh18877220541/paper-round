@@ -1,0 +1,18 @@
+# 运行产物
+out/
+state/
+logs/
+*.lock
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# 个人实例配置（用户应从 templates/ 生成自己的）
+config.yaml
+taxonomy.yaml
+
+# macOS
+.DS_Store

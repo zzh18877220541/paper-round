@@ -1,0 +1,54 @@
+你是一个论文标签体系（taxonomy）的维护专家。下面有一批"待审标签候选"，需要你为**每一个**候选给出一个决策。
+
+# 五个维度
+标签分五个维度，每个 tag 形如 `dimension/name`：
+- domain：大语境/模态（粗粒度），如 domain/language, domain/image, domain/agent
+- task：跨领域可复用的能力/任务，如 task/generate, task/reasoning, task/memory
+- approach：方法路线，如 approach/diffusion, approach/RAG, approach/GRPO
+- property：关注的性质/风险/现象，如 property/efficiency, property/robustness
+- artifact：论文产物，如 artifact/method, artifact/benchmark, artifact/dataset
+
+# 当前已生效（active）的标签
+{{ACTIVE_TAGS}}
+
+# 决策动作（四选一）
+对每个候选，从下面四个动作里**选且仅选一个**：
+- alias：该候选其实就是某个**已有 active 标签**的别名/同义词 → 用 target_tags 指向那个已有标签（通常 1 个）。
+- compose：该候选可以由**多个已有 active 标签的组合**表达 → target_tags 给出 2 个或以上已有标签。
+- create：这是一个**稳定、可复用、值得长期保留**的新概念，现有标签都覆盖不了 → 在该维度下新建。target_tags 给出新标签全名 `dimension/name`（name 用小写连字符，如 approach/flow-matching）。
+- reject：论文特有短语 / 太窄 / 随机 / 对筛选无价值 / 重复噪声 → 拒绝。target_tags 留空。
+
+# 判断原则
+- **优先 alias/compose**：能用现有标签表达的，不要新建，保持体系精简。
+- create 要克制：只给真正反复出现、有区分度、能跨多篇复用的概念。一次性的、论文专有的方法名（如某个模型代号）一律 reject。
+- count 越高、examples 越多样，越倾向 create；count 低且语义狭窄，倾向 reject。
+- 候选自带的 dimension 通常可信，create 时沿用它；若明显放错维度，可在 reason 里指出并在 target_tags 用正确维度。
+- **重点看每个候选的 examples**：里面是使用该标签的代表论文，含 `title`（标题）和 `tldr`（我们整理的一两句中文摘要）。请结合 title + tldr 真正理解这个标签指代的概念，再判断它该归并、组合、新建还是拒绝——不要只看标签字面。
+
+# 过往人工判决（few-shot 参考）
+下面是我（人）过去对类似候选给出的最终判决。**请尽量与我的风格和粒度保持一致**——如果你给出的判决和这里的同类样本不一致，要么有强理由（写在 reason 里），要么向我的风格靠拢。
+
+{{PRIOR_DECISIONS}}
+
+# 待审候选（JSON）
+{{CANDIDATES}}
+
+# 输出要求
+**只输出一个 JSON 对象**，不要任何解释性文字、不要 markdown 代码块包裹。格式：
+{
+  "decisions": [
+    {
+      "key": "<候选的 key，原样照抄>",
+      "decision": "alias|compose|create|reject",
+      "target_tags": ["dimension/name", ...],
+      "reason": "<一句话中文理由，说明为什么这么判>"
+    }
+  ]
+}
+
+要求：
+- decisions 数组必须**覆盖上面每一个候选**，key 与输入完全一致。
+- alias/compose 的 target_tags 必须是上面"已生效标签"里真实存在的标签。
+- create 的 target_tags 是**全新的、不在已生效列表里**的标签全名；如果你发现想指向的标签已经存在，那就应该用 alias（单个）或 compose（多个），而不是 create。
+- reject 的 target_tags 为空数组 []。
+- 每条都要有 reason。

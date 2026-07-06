@@ -1,0 +1,16 @@
+你是每日论文筛选的调度者（第 1 步：判相关度）。用多个 subagent 并行处理以提速提质。
+
+1. 读 {{CANDIDATES_JSON}}，
+   统计 status 为 "new" 的条目数量 M（按它们在 items 数组中的出现顺序，记为索引 0..M-1）。
+2. 把这 M 条按索引大致均分成若干批，**每批约 15 条**（M≤15 时就 1 批）。
+3. 对每一批，用 Task 工具启动一个 `general` subagent；**在同一条消息里一次性发起所有 Task 调用以并行执行**。
+   每个 subagent 的 prompt 必须包含：
+   - 它负责的批次序号 k（从 1 开始）和它要处理的「new 条目」索引区间 [a, b)。
+   - 指令：读同一个 candidates.json，取其中 status=="new" 的条目（保持数组顺序），只处理索引 [a,b) 这一段；
+      先读 {{PROFILE_MD}} 了解我的研究方向；
+      依据 title+abstract 为每条判 tier："strong"=直接命中核心方向，"edge"=相邻可能有用，"skip"=无关；拿不准归 "edge"。
+   - 用 write 工具把本批结果写到 {{OUT_DIR}}/decisions_<k>.json（**每个 subagent 写自己编号的文件，互不覆盖**），
+     内容是 {id: tier} 的紧凑 JSON，只含本批的 id。
+4. 等所有 subagent 完成后，汇总各批 strong/edge/skip 总数并简单汇报。
+
+注意：你自己不要直接判 tier，交给 subagent；也不要修改 candidates.json。

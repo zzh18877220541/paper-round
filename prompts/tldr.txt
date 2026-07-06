@@ -1,0 +1,26 @@
+你是每日论文 TLDR 的调度者（第 2 步）。用多个 subagent 并行处理。
+
+1. 读 {{CANDIDATES_JSON}}，
+   统计 status 为 "screened" 的条目数量 M（按数组顺序记索引 0..M-1）。
+2. 按索引大致均分成若干批，**每批约 8 条**（M≤8 时 1 批）。
+3. 对每批用 Task 工具启动一个 `general` subagent，**在同一条消息里一次性发起全部 Task 以并行**。
+   每个 subagent 的 prompt 必须包含：
+   - 批次序号 k 和负责的「screened 条目」索引区间 [a, b)。
+   - 指令：读同一个 candidates.json，取 status=="screened" 的条目（保持顺序），只处理 [a,b)；
+     加载并遵循 paper-tldr skill；先读 {{PROFILE_MD}}，再读 {{PIPE}}/taxonomy.yaml；为每条依据 title+abstract 生成：
+     · tldr：两句话（第1句 problem&motivation，第2句 method 或 conclusion），客观、点方法、可加粗关键词；
+     · reason：一句，为什么和我相关；
+     · tags_suggested：五维度带前缀字符串数组，只使用 domain/ task/ approach/ property/ artifact/；
+       - 优先从 taxonomy.yaml 的 active values 中选择；
+       - domain 表示大语境，例如 domain/language、domain/image、domain/video、domain/agent；
+       - task 表示可跨 domain 复用的具体能力，例如 task/generate、task/edit、task/memory、task/reasoning；
+       - approach 表示方法路线，例如 approach/diffusion、approach/RAG、approach/GRPO；
+       - property 表示关注性质、风险或现象，例如 property/efficiency、property/robustness、property/reward-hacking；
+       - artifact 表示论文产物，例如 artifact/method、artifact/benchmark、artifact/dataset、artifact/survey；
+       - 若 taxonomy.yaml 里确实没有合适标签，才创建新的同前缀 candidate tag，必须是可复用概念，使用 lowercase-kebab-case，禁止论文特有短语。
+     · area：兼容旧分组的主领域桶，优先用 "LLM" "MLLM" "image-gen" "image-edit" "agent-memory"；不合适时用 "agent" "video" "robotics" "science" "misc"。
+   - 用 write 工具把本批写到 {{OUT_DIR}}/tldr_<k>.json（**各写各的编号文件**），
+     内容是 {id: {tldr, reason, tags_suggested, area}} 的 JSON，只含本批 id。
+4. 全部完成后汇报共处理几篇。
+
+注意：你自己不要直接写 TLDR，交给 subagent；不要改 candidates.json，不要生成日报（脚本会做）。
